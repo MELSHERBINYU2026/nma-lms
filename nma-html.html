@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NMA TalentLMS</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f6fa;color:#333}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#f1f1f1}
+::-webkit-scrollbar-thumb{background:#c1c1c1;border-radius:99px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useRef,useEffect}=React;
+
+const C={
+  sidebarBg:"#1a2e4a",sidebarActive:"#2a4a6e",sidebarText:"#a8c4d8",
+  accent:"#2196F3",bg:"#f5f6fa",card:"#fff",text:"#333",text2:"#666",border:"#e0e4ea",
+  green:"#2e7d32",greenL:"#e8f5e9",orange:"#e65100",orangeL:"#fff3e0",
+  red:"#c62828",redL:"#fce4ec"
+};
+
+const BRANCHES=["HQ","Riyadh","Jeddah","Dammam","Mecca","Medina","Abha","Tabuk","Hail","Najran","Jizan","Taif","Qassim","Al-Ahsa","Yanbu"];
+
+const INIT_COURSES=[
+  {id:1,title:"What is TalentLMS?",category:"Onboarding",enrolled:1,completion:0,status:"Not Started",duration:"0h 30m",instructor:"Admin",created:"5 min ago"},
+  {id:2,title:"What is TalentLibrary?",category:"Onboarding",enrolled:1,completion:0,status:"Not Started",duration:"0h 45m",instructor:"Admin",created:"5 min ago"},
+  {id:3,title:"[Edit me] Guide",category:"General",enrolled:1,completion:0,status:"Not Started",duration:"1h 0m",instructor:"Admin",created:"5 min ago"},
+];
+const INIT_USERS=[
+  {id:1,name:"M. M>ELSHERBINY",email:"admin@nma.sa",role:"Administrator",branch:"HQ",courses:3,status:"Active",lastLogin:"Just now"},
+];
+const INIT_TIMELINE=[
+  {text:"You assigned skill <b>Adaptability</b> to M. M>ELSHER...",time:"2 minutes ago"},
+  {text:"You signed in",time:"4 minutes ago"},
+  {text:"You added yourself to the course <b>What is TalentLMS</b>",time:"5 minutes ago"},
+  {text:"You created the course <b>What is TalentLibrary?</b>",time:"5 minutes ago"},
+  {text:"You added yourself to the course <b>[Edit me] Guide</b>",time:"5 minutes ago"},
+];
+const INIT_AUTOS=[
+  {trigger:"User enrolls in course",action:"Send welcome email",status:"Active"},
+  {trigger:"Course completed",action:"Issue certificate + notify manager",status:"Active"},
+  {trigger:"Inactivity for 7 days",action:"Send reminder notification",status:"Active"},
+  {trigger:"Test score below 60%",action:"Assign remedial content",status:"Paused"},
+];
+const AI_FEATS=[
+  "TalentCraft Premium","AI Content Assistance","AI Thumbnails",
+  "AI Video Captions","AI Test Creation","AI Course Translation","AI Coach","Skills Mapping"
+];
+const INTEGRATIONS=[
+  {name:"HubSpot CRM",status:"Connected",desc:"Sync learner data and pipeline"},
+  {name:"Single Sign On (SSO)",status:"Active",desc:"SAML 2.0 & OAuth 2.0"},
+  {name:"Custom Domain + SSL",status:"Active",desc:"lmsnma.talentlms.com"},
+  {name:"REST API v2",status:"Active",desc:"Full API access"},
+  {name:"LTI 1.3 Support",status:"Active",desc:"Learning Tools Interoperability"},
+  {name:"Advanced Analytics",status:"Active",desc:"Behavior & performance insights"},
+];
+
+// SVG Icons
+const Ic={
+  menu:<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
+  home:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>,
+  users:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>,
+  courses:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>,
+  paths:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>,
+  branches:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 01-9 9"/></svg>,
+  auto:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg>,
+  reports:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+  skills:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26 12,2"/></svg>,
+  settings:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M22 12h-2M4 12H2M12 22v-2M12 4V2M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41"/></svg>,
+  sub:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
+  notifs:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>,
+  search:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  bell:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>,
+  ai:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>,
+  plus:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  chevron:<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9,18 15,12 9,6"/></svg>,
+  clock:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>,
+  chart:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+  help:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+  upgrade:<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polygon points="13,2 3,14 12,14 11,22 21,10 12,10"/></svg>,
+  groups:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>,
+};
+
+async function callAI(msgs,sys){
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,
+        system:sys||"You are an NMA LMS assistant. Be concise and practical.",
+        messages:Array.isArray(msgs)?msgs:[{role:"user",content:msgs}]})
+    });
+    const d=await r.json();return d.content?.[0]?.text||"";
+  }catch{return"AI unavailable right now.";}
+}
+async function callJSON(p){
+  const t=await callAI([{role:"user",content:p}],"Return only valid JSON, no markdown, no extra text.");
+  try{return JSON.parse(t.replace(/```json|```/g,"").trim());}catch{return null;}
+}
+
+// Bar
+const Bar=({v,color=C.accent,h=5})=>(
+  <div style={{background:"#e0e0e0",borderRadius:99,height:h,overflow:"hidden"}}>
+    <div style={{width:`${Math.min(v,100)}%`,background:color,height:"100%",borderRadius:99}}/>
+  </div>
+);
+
+// Donut Chart
+function Donut({data}){
+  const total=data.reduce((a,b)=>a+b.v,0)||1;
+  const r=55,cx=70,cy=70,sw=20,circ=2*Math.PI*r;
+  let off=0;
+  return(
+    <div style={{display:"flex",alignItems:"center",gap:16}}>
+      <svg width={140} height={140}>
+        {data.map((d,i)=>{
+          const dash=(d.v/total)*circ,gap=circ-dash,rot=(off/total)*360-90;
+          off+=d.v;
+          return<circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={d.color} strokeWidth={sw}
+            strokeDasharray={`${dash} ${gap}`} transform={`rotate(${rot} ${cx} ${cy})`}/>;
+        })}
+        <text x={cx} y={cy-5} textAnchor="middle" fontSize="20" fontWeight="700" fill={C.text}>{total}</text>
+        <text x={cx} y={cy+12} textAnchor="middle" fontSize="10" fill={C.text2}>total</text>
+      </svg>
+      <div>{data.map(d=>(
+        <div key={d.label} style={{display:"flex",alignItems:"center",gap:6,marginBottom:6,fontSize:12}}>
+          <div style={{width:9,height:9,borderRadius:"50%",background:d.color}}/>
+          <span style={{color:C.text2}}>{d.label}</span>
+          <span style={{fontWeight:700,color:C.text,marginLeft:4}}>{d.v}</span>
+        </div>
+      ))}</div>
+    </div>
+  );
+}
+
+// Bar Chart
+function BarChart(){
+  const days=[["Mon\nMar 30",0],["Thu\nApr 02",0],["Sun\nApr 05",1]];
+  return(
+    <div>
+      <svg width="100%" height={110} viewBox="0 0 380 110">
+        {[0,.5,1].map((v,i)=>(
+          <g key={i}>
+            <line x1="38" y1={90-v*70} x2="370" y2={90-v*70} stroke="#eee" strokeWidth="1"/>
+            <text x="32" y={94-v*70} fontSize="9" fill={C.text2} textAnchor="end">{v}</text>
+          </g>
+        ))}
+        {days.map(([d,v],i)=>{
+          const x=70+i*120,h=v*70;
+          return(
+            <g key={i}>
+              <rect x={x-8} y={90-h} width={16} height={h||1} fill={C.accent} rx="2"/>
+              {d.split("\n").map((l,j)=><text key={j} x={x} y={104+j*9} fontSize="8" fill={C.text2} textAnchor="middle">{l}</text>)}
+            </g>
+          );
+        })}
+      </svg>
+      <div style={{display:"flex",gap:14,fontSize:11,paddingLeft:8}}>
+        {[["Logins","#2196F3"],["Course completions","#4caf50"]].map(([l,c])=>(
+          <div key={l} style={{display:"flex",alignItems:"center",gap:5}}>
+            <div style={{width:8,height:8,borderRadius:"50%",background:c}}/>
+            <span style={{color:C.text2}}>{l}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// AI Chat
+function AIChat({ctx}){
+  const[msgs,setMsgs]=useState([]);
+  const[inp,setInp]=useState("");
+  const[loading,setLoading]=useState(false);
+  const endR=useRef(null);
+  useEffect(()=>endR.current?.scrollIntoView({behavior:"smooth"}),[msgs]);
+  const send=async()=>{
+    if(!inp.trim()||loading)return;
+    const u={role:"user",content:inp};const next=[...msgs,u];
+    setMsgs(next);setInp("");setLoading(true);
+    const r=await callAI(next,`NMA LMS assistant. Context:${ctx}. Be concise.`);
+    setMsgs([...next,{role:"assistant",content:r}]);setLoading(false);
+  };
+  return(
+    <div style={{background:"#e8f4fd",borderRadius:8,border:"1px solid #bbdefb",padding:14,marginTop:16}}>
+      <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}>
+        <span style={{color:C.accent}}>{Ic.ai}</span>
+        <span style={{fontSize:12,fontWeight:700,color:C.accent}}>AI Assistant</span>
+      </div>
+      <div style={{maxHeight:130,overflowY:"auto",marginBottom:8}}>
+        {msgs.length===0&&<div style={{fontSize:12,color:C.text2}}>Ask anything about your LMS…</div>}
+        {msgs.map((m,i)=>(
+          <div key={i} style={{marginBottom:5,display:"flex",justifyContent:m.role==="user"?"flex-end":"flex-start"}}>
+            <div style={{fontSize:12,padding:"5px 10px",borderRadius:8,background:m.role==="user"?C.accent:"#fff",color:m.role==="user"?"#fff":C.text,maxWidth:"85%",lineHeight:1.5,border:m.role==="assistant"?`1px solid ${C.border}`:"none"}}>{m.content}</div>
+          </div>
+        ))}
+        {loading&&<div style={{fontSize:12,color:C.text2}}>Thinking…</div>}
+        <div ref={endR}/>
+      </div>
+      <div style={{display:"flex",gap:7}}>
+        <input value={inp} onChange={e=>setInp(e.target.value)} onKeyDown={e=>e.key==="Enter"&&send()} placeholder="Ask a question…" style={{flex:1,fontSize:12,padding:"6px 10px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none"}}/>
+        <button onClick={send} style={{padding:"6px 14px",background:C.accent,color:"#fff",border:"none",borderRadius:6,fontSize:12}}>Send</button>
+      </div>
+    </div>
+  );
+}
+
+// Modal
+function Modal({title,onClose,children}){
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:999}}>
+      <div style={{background:C.card,borderRadius:10,padding:24,width:420,maxWidth:"92vw",maxHeight:"80vh",overflowY:"auto",boxShadow:"0 10px 40px rgba(0,0,0,.2)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+          <div style={{fontWeight:700,fontSize:15}}>{title}</div>
+          <button onClick={onClose} style={{background:"none",border:"none",fontSize:18,color:C.text2}}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Add Course Form
+function AddCourseForm({onSave,onCancel}){
+  const[f,setF]=useState({title:"",category:"Onboarding",duration:"1h 0m",instructor:"Admin"});
+  return(
+    <>
+      {[["title","Course name"],["instructor","Instructor"],["duration","Duration"]].map(([k,l])=>(
+        <div key={k} style={{marginBottom:10}}>
+          <label style={{fontSize:12,color:C.text2,display:"block",marginBottom:4}}>{l}</label>
+          <input value={f[k]} onChange={e=>setF(v=>({...v,[k]:e.target.value}))} style={{width:"100%",fontSize:13,padding:"8px 10px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none",boxSizing:"border-box"}}/>
+        </div>
+      ))}
+      <div style={{marginBottom:16}}>
+        <label style={{fontSize:12,color:C.text2,display:"block",marginBottom:4}}>Category</label>
+        <select value={f.category} onChange={e=>setF(v=>({...v,category:e.target.value}))} style={{width:"100%",fontSize:13,padding:"8px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none"}}>
+          {["Onboarding","Management","Technology","Soft Skills","Sales"].map(c=><option key={c}>{c}</option>)}
+        </select>
+      </div>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+        <button onClick={onCancel} style={{padding:"8px 16px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:6,fontSize:13}}>Cancel</button>
+        <button onClick={()=>f.title&&onSave(f)} style={{padding:"8px 16px",background:C.accent,color:"#fff",border:"none",borderRadius:6,fontSize:13,fontWeight:700}}>Create</button>
+      </div>
+    </>
+  );
+}
+
+// Add User Form
+function AddUserForm({onSave,onCancel}){
+  const[f,setF]=useState({name:"",email:"",role:"Learner",branch:"Riyadh",courses:0,status:"Active"});
+  return(
+    <>
+      {[["name","Full name"],["email","Email"]].map(([k,l])=>(
+        <div key={k} style={{marginBottom:10}}>
+          <label style={{fontSize:12,color:C.text2,display:"block",marginBottom:4}}>{l}</label>
+          <input value={f[k]} onChange={e=>setF(v=>({...v,[k]:e.target.value}))} style={{width:"100%",fontSize:13,padding:"8px 10px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none",boxSizing:"border-box"}}/>
+        </div>
+      ))}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
+        <div>
+          <label style={{fontSize:12,color:C.text2,display:"block",marginBottom:4}}>Role</label>
+          <select value={f.role} onChange={e=>setF(v=>({...v,role:e.target.value}))} style={{width:"100%",fontSize:13,padding:"8px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none"}}>
+            {["Learner","Instructor","Administrator"].map(o=><option key={o}>{o}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={{fontSize:12,color:C.text2,display:"block",marginBottom:4}}>Branch</label>
+          <select value={f.branch} onChange={e=>setF(v=>({...v,branch:e.target.value}))} style={{width:"100%",fontSize:13,padding:"8px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none"}}>
+            {BRANCHES.map(b=><option key={b}>{b}</option>)}
+          </select>
+        </div>
+      </div>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+        <button onClick={onCancel} style={{padding:"8px 16px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:6,fontSize:13}}>Cancel</button>
+        <button onClick={()=>f.name&&onSave(f)} style={{padding:"8px 16px",background:C.accent,color:"#fff",border:"none",borderRadius:6,fontSize:13,fontWeight:700}}>Add user</button>
+      </div>
+    </>
+  );
+}
+
+// ── MAIN APP ──
+function App(){
+  const[page,setPage]=useState("dashboard");
+  const[collapsed,setCollapsed]=useState(false);
+  const[courses,setCourses]=useState(INIT_COURSES);
+  const[users,setUsers]=useState(INIT_USERS);
+  const[autos,setAutos]=useState(INIT_AUTOS);
+  const[aiFeats,setAiFeats]=useState(AI_FEATS.map((n,i)=>({name:n,on:![3,5].includes(i)})));
+  const[timeline,setTimeline]=useState(INIT_TIMELINE);
+  const[search,setSearch]=useState("");
+  const[note,setNote]=useState(null);
+  const[modal,setModal]=useState(null);
+  const[selCourse,setSelCourse]=useState(null);
+  const[aiLoad,setAiLoad]=useState({});
+  const[aiRes,setAiRes]=useState({});
+  const[branchF,setBranchF]=useState("All");
+
+  const notify=(msg)=>{setNote(msg);setTimeout(()=>setNote(null),3000);};
+
+  const doAI=async(key,prompt,sys)=>{
+    setAiLoad(l=>({...l,[key]:true}));
+    const r=await callAI([{role:"user",content:prompt}],sys);
+    setAiRes(v=>({...v,[key]:r}));setAiLoad(l=>({...l,[key]:false}));
+  };
+
+  const genCourse=async()=>{
+    setAiLoad(l=>({...l,nc:true}));
+    const o=await callJSON("Generate one NMA training course. JSON:{title,category,duration,instructor} only.");
+    if(o){const nc={id:courses.length+1,...o,enrolled:0,completion:0,status:"Not Started",created:"Just now"};setCourses(c=>[...c,nc]);setTimeline(t=>[{text:`You created course <b>${o.title}</b>`,time:"Just now"},...t]);notify("✓ AI generated a new course!");}
+    setAiLoad(l=>({...l,nc:false}));
+  };
+  const genUser=async()=>{
+    setAiLoad(l=>({...l,nu:true}));
+    const o=await callJSON("Generate one NMA employee. JSON:{name,email,role,branch,courses,status} only. email@nma.sa. role:Learner/Instructor/Administrator.");
+    if(o){setUsers(u=>[...u,{id:u.length+1,...o,lastLogin:"Never"}]);notify("✓ AI added a new user!");}
+    setAiLoad(l=>({...l,nu:false}));
+  };
+  const genAuto=async()=>{
+    setAiLoad(l=>({...l,na:true}));
+    const o=await callJSON("One LMS automation rule. JSON:{trigger,action,status:'Active'} only.");
+    if(o){setAutos(a=>[...a,o]);notify("✓ AI created an automation rule!");}
+    setAiLoad(l=>({...l,na:false}));
+  };
+
+  const navItems=[
+    {id:"dashboard",label:"Home",icon:Ic.home,badge:"1/8"},
+    {id:"users",label:"Users",icon:Ic.users},
+    {id:"courses",label:"Courses",icon:Ic.courses},
+    {id:"paths",label:"Learning paths",icon:Ic.paths,dot:true},
+    {id:"groups",label:"Groups",icon:Ic.groups},
+    {id:"branches",label:"Branches",icon:Ic.branches,dot:true},
+    {id:"automations",label:"Automations",icon:Ic.auto,dot:true},
+    {id:"notifs",label:"Notifications",icon:Ic.notifs},
+    {id:"reports",label:"Reports",icon:Ic.reports},
+    {id:"skills",label:"Skills",icon:Ic.skills,dot:true},
+    {id:"settings",label:"Account & Settings",icon:Ic.settings},
+    {id:"subscription",label:"Subscription",icon:Ic.sub},
+  ];
+
+  const go=(p)=>{setPage(p);setSelCourse(null);setSearch("");setAiRes({});};
+  const filtC=courses.filter(c=>c.title.toLowerCase().includes(search.toLowerCase()));
+  const filtU=users.filter(u=>(u.name.toLowerCase().includes(search.toLowerCase()))&&(branchF==="All"||u.branch===branchF));
+
+  const Btn=({children,onClick,primary,small,color})=>(
+    <button onClick={onClick} style={{display:"flex",alignItems:"center",gap:5,padding:small?"4px 10px":"7px 14px",background:primary?(color||C.accent):"#fff",color:primary?"#fff":(color||C.text),border:`1px solid ${primary?"transparent":C.border}`,borderRadius:6,fontSize:small?11:12,fontWeight:primary?700:400}}>
+      {children}
+    </button>
+  );
+
+  const StatusBadge=({s})=>{
+    const cfg=s==="Active"||s==="Completed"||s==="Connected"?{bg:C.greenL,c:C.green}:s==="In Progress"?{bg:"#e3f2fd",c:C.accent}:s==="Paused"||s==="Inactive"?{bg:C.orangeL,c:C.orange}:{bg:"#f5f5f5",c:C.text2};
+    return<span style={{fontSize:10,padding:"2px 8px",borderRadius:99,background:cfg.bg,color:cfg.c,fontWeight:700}}>{s}</span>;
+  };
+
+  const RoleBadge=({r})=>{
+    const cfg=r==="Administrator"?{bg:"#e3f2fd",c:C.accent}:r==="Instructor"?{bg:C.orangeL,c:C.orange}:{bg:"#f5f5f5",c:C.text2};
+    return<span style={{fontSize:10,padding:"2px 8px",borderRadius:99,background:cfg.bg,color:cfg.c,fontWeight:700}}>{r}</span>;
+  };
+
+  return(
+    <div style={{display:"flex",height:"100vh",overflow:"hidden"}}>
+
+      {/* SIDEBAR */}
+      <div style={{width:collapsed?52:205,background:C.sidebarBg,display:"flex",flexDirection:"column",flexShrink:0,transition:"width .2s",overflow:"hidden"}}>
+        {/* Logo */}
+        <div style={{padding:"13px 12px 10px",display:"flex",alignItems:"center",gap:9,borderBottom:"1px solid rgba(255,255,255,.08)"}}>
+          <div style={{width:30,height:30,background:"#e8734a",borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          {!collapsed&&<span style={{color:"#fff",fontWeight:700,fontSize:14}}>talentlms</span>}
+        </div>
+        {/* Toggle */}
+        <button onClick={()=>setCollapsed(!collapsed)} style={{background:"none",border:"none",color:C.sidebarText,padding:"9px 12px",display:"flex",alignItems:"center",gap:8,fontSize:11}}>
+          {Ic.menu}{!collapsed&&<span>Menu</span>}
+        </button>
+        {/* Nav */}
+        <nav style={{flex:1,overflowY:"auto",padding:"2px 0"}}>
+          {navItems.map(n=>(
+            <button key={n.id} onClick={()=>go(n.id)}
+              style={{width:"100%",display:"flex",alignItems:"center",gap:9,padding:"8px 12px",border:"none",background:page===n.id?C.sidebarActive:"transparent",color:page===n.id?"#fff":C.sidebarText,fontSize:12,textAlign:"left",whiteSpace:"nowrap",opacity:1}}>
+              <span style={{flexShrink:0,opacity:page===n.id?1:.8}}>{n.icon}</span>
+              {!collapsed&&<>
+                <span style={{flex:1}}>{n.label}</span>
+                {n.badge&&<span style={{fontSize:10,background:C.accent,color:"#fff",padding:"1px 6px",borderRadius:99}}>{n.badge}</span>}
+                {n.dot&&<span style={{width:6,height:6,borderRadius:"50%",background:C.accent,flexShrink:0}}/>}
+              </>}
+            </button>
+          ))}
+        </nav>
+        {/* Bottom */}
+        <div style={{borderTop:"1px solid rgba(255,255,255,.08)",padding:"6px 0"}}>
+          <button style={{width:"100%",display:"flex",alignItems:"center",gap:9,padding:"7px 12px",border:"none",background:"transparent",color:C.sidebarText,fontSize:12}}>
+            {Ic.help}{!collapsed&&"Help Center"}
+          </button>
+        </div>
+      </div>
+
+      {/* MAIN */}
+      <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minWidth:0}}>
+
+        {/* TOPBAR */}
+        <div style={{height:50,background:"#fff",borderBottom:`1px solid ${C.border}`,display:"flex",alignItems:"center",padding:"0 18px",gap:10,flexShrink:0}}>
+          <div style={{display:"flex",alignItems:"center",gap:7,background:"#f5f6fa",borderRadius:6,padding:"5px 11px",flex:1,maxWidth:340}}>
+            {Ic.search}
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search" style={{border:"none",background:"transparent",outline:"none",fontSize:13,width:"100%"}}/>
+          </div>
+          <div style={{flex:1}}/>
+          <button onClick={()=>notify("Upgrade dialog")} style={{display:"flex",alignItems:"center",gap:6,padding:"5px 12px",background:"#fff",border:`1px solid ${C.accent}`,borderRadius:6,color:C.accent,fontSize:12,fontWeight:700}}>
+            {Ic.upgrade} Upgrade now
+          </button>
+          <button style={{background:"none",border:"none",color:C.text2}}>{Ic.bell}</button>
+          <div style={{display:"flex",alignItems:"center",gap:8,padding:"4px 10px",background:"#f5f6fa",borderRadius:6}}>
+            <div style={{width:26,height:26,borderRadius:"50%",background:C.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700,color:"#fff"}}>M</div>
+            <div><div style={{fontSize:12,fontWeight:700}}>M. M&gt;ELSHERBINY</div><div style={{fontSize:10,color:C.text2}}>Administrator</div></div>
+          </div>
+        </div>
+
+        {/* NOTIFICATION */}
+        {note&&<div style={{background:C.greenL,borderBottom:`1px solid #c8e6c9`,padding:"7px 18px",fontSize:13,color:C.green,display:"flex",alignItems:"center",gap:7,flexShrink:0}}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20,6 9,17 4,12"/></svg>{note}
+        </div>}
+
+        {/* CONTENT */}
+        <div style={{flex:1,overflow:"auto",padding:"18px"}}>
+
+          {/* ── DASHBOARD ── */}
+          {page==="dashboard"&&(
+            <div>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:18}}>
+                <h2 style={{margin:0,fontSize:19,fontWeight:700,display:"flex",alignItems:"center",gap:8}}>
+                  <span style={{color:C.accent}}>{Ic.upgrade}</span> Welcome, M&gt;ELSHERBINY!
+                </h2>
+                <div style={{display:"flex",gap:8}}>
+                  <button onClick={()=>notify("Widget added")} style={{padding:"6px 13px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:6,fontSize:12}}>Add widgets</button>
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+                {/* Portal Activity */}
+                <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+                    <div style={{fontWeight:700,fontSize:14}}>Portal activity</div>
+                    <select style={{fontSize:12,padding:"3px 7px",border:`1px solid ${C.border}`,borderRadius:5}}><option>Week</option><option>Month</option></select>
+                  </div>
+                  <BarChart/>
+                </div>
+                {/* Quick Actions */}
+                <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                  <div style={{fontWeight:700,fontSize:14,marginBottom:12}}>Quick actions</div>
+                  {[
+                    {label:"Add user",action:()=>setModal("addUser"),icon:Ic.users},
+                    {label:"Add course",action:()=>setModal("addCourse"),icon:Ic.courses},
+                    {label:"Portal settings",action:()=>go("settings"),icon:Ic.settings},
+                    {label:"Add group",action:()=>notify("Group created"),icon:Ic.groups},
+                    {label:"Custom reports",action:()=>go("reports"),icon:Ic.reports},
+                  ].map(item=>(
+                    <button key={item.label} onClick={item.action} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"9px 0",background:"none",border:"none",borderBottom:`1px solid ${C.border}`,fontSize:13,color:C.text,textAlign:"left"}}>
+                      <span style={{color:C.accent}}>{item.icon}</span>{item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+                {/* Overview */}
+                <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                  <div style={{fontWeight:700,fontSize:14,marginBottom:10}}>Overview</div>
+                  {[
+                    {l:"Active users",v:users.filter(u=>u.status==="Active").length,icon:Ic.users},
+                    {l:"Assigned courses",v:courses.length,icon:Ic.courses},
+                    {l:"Groups",v:0,icon:Ic.groups},
+                    {l:"Training time",v:"0h 0m",icon:Ic.clock},
+                    {l:"Completion rate",v:"0.00%",icon:Ic.chart},
+                  ].map(item=>(
+                    <div key={item.l} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"9px 0",borderBottom:`1px solid ${C.border}`}}>
+                      <div style={{display:"flex",alignItems:"center",gap:9,color:C.text2}}><span style={{color:C.accent}}>{item.icon}</span>{item.l}</div>
+                      <span style={{fontWeight:700}}>{item.v}</span>
+                    </div>
+                  ))}
+                </div>
+                {/* Timeline */}
+                <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                  <div style={{fontWeight:700,fontSize:14,marginBottom:10,display:"flex",alignItems:"center",gap:5}}>Timeline {Ic.chevron}</div>
+                  <div style={{maxHeight:195,overflowY:"auto"}}>
+                    {timeline.map((t,i)=>(
+                      <div key={i} style={{display:"flex",gap:9,marginBottom:9,alignItems:"flex-start"}}>
+                        <div style={{width:6,height:6,borderRadius:"50%",background:C.accent,flexShrink:0,marginTop:5}}/>
+                        <div style={{flex:1}}>
+                          <div style={{fontSize:12,lineHeight:1.4}} dangerouslySetInnerHTML={{__html:t.text}}/>
+                          <div style={{fontSize:10,color:C.text2,marginTop:2}}>{t.time}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14}}>
+                {/* Users donut */}
+                <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                    <div style={{fontWeight:700,fontSize:14,display:"flex",alignItems:"center",gap:5}}>Users {Ic.chevron}</div>
+                    <span style={{fontWeight:700,fontSize:15}}>{users.length}</span>
+                  </div>
+                  <Donut data={[
+                    {label:"Admins",v:users.filter(u=>u.role==="Administrator").length||1,color:C.accent},
+                    {label:"Instructors",v:users.filter(u=>u.role==="Instructor").length,color:"#ff9800"},
+                    {label:"Learners",v:users.filter(u=>u.role==="Learner").length,color:"#4caf50"},
+                  ]}/>
+                </div>
+                {/* Courses progress */}
+                <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                  <div style={{fontWeight:700,fontSize:14,marginBottom:10,display:"flex",alignItems:"center",gap:5}}>Courses' progress status {Ic.chevron}</div>
+                  {courses.length===0?(
+                    <div style={{textAlign:"center",padding:"30px 0",color:C.text2}}>
+                      <div style={{fontWeight:700,marginBottom:4}}>No stats to show</div>
+                      <button onClick={()=>go("courses")} style={{color:C.accent,background:"none",border:"none",fontSize:12}}>Go to courses</button>
+                    </div>
+                  ):courses.map(c=>(
+                    <div key={c.id} style={{marginBottom:10}}>
+                      <div style={{display:"flex",justifyContent:"space-between",fontSize:12,marginBottom:3}}>
+                        <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",flex:1}}>{c.title}</span>
+                        <span style={{color:C.text2,marginLeft:8}}>{c.completion}%</span>
+                      </div>
+                      <Bar v={c.completion}/>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <AIChat ctx={`Dashboard: ${courses.length} courses, ${users.length} users`}/>
+            </div>
+          )}
+
+          {/* ── USERS ── */}
+          {page==="users"&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+                <div style={{fontSize:13,color:C.text2}}>{users.length} user{users.length!==1?"s":""}</div>
+                <div style={{display:"flex",gap:8}}>
+                  <Btn onClick={genUser}>{aiLoad.nu?"Generating…":<>{Ic.ai} AI Add User</>}</Btn>
+                  <Btn primary onClick={()=>setModal("addUser")}>{Ic.plus} Add user</Btn>
+                </div>
+              </div>
+              <div style={{display:"flex",gap:8,marginBottom:12}}>
+                <select value={branchF} onChange={e=>setBranchF(e.target.value)} style={{fontSize:12,padding:"5px 8px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none"}}>
+                  <option value="All">All Branches</option>
+                  {BRANCHES.map(b=><option key={b}>{b}</option>)}
+                </select>
+              </div>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+                <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+                  <thead>
+                    <tr style={{background:"#f8f9fc",borderBottom:`1px solid ${C.border}`}}>
+                      {["Full name","Email","Role","Branch","Courses","Status","Last login",""].map(h=>(
+                        <th key={h} style={{padding:"9px 13px",textAlign:"left",fontWeight:700,color:C.text2,fontSize:11}}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtU.map((u,i)=>(
+                      <tr key={u.id} style={{borderBottom:`1px solid ${C.border}`,background:i%2===0?"#fff":"#fafbfc"}}>
+                        <td style={{padding:"9px 13px"}}>
+                          <div style={{display:"flex",alignItems:"center",gap:8}}>
+                            <div style={{width:28,height:28,borderRadius:"50%",background:C.accent,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:700,color:"#fff",flexShrink:0}}>{u.name[0]}</div>
+                            <span style={{fontWeight:700}}>{u.name}</span>
+                          </div>
+                        </td>
+                        <td style={{padding:"9px 13px",color:C.text2}}>{u.email}</td>
+                        <td style={{padding:"9px 13px"}}><RoleBadge r={u.role}/></td>
+                        <td style={{padding:"9px 13px",color:C.text2}}>{u.branch}</td>
+                        <td style={{padding:"9px 13px",textAlign:"center"}}>{u.courses}</td>
+                        <td style={{padding:"9px 13px"}}><StatusBadge s={u.status}/></td>
+                        <td style={{padding:"9px 13px",color:C.text2}}>{u.lastLogin}</td>
+                        <td style={{padding:"9px 13px"}}><button onClick={()=>notify(`${u.name} updated`)} style={{fontSize:11,padding:"3px 9px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:5}}>Edit</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <AIChat ctx={`Users: ${users.length} total`}/>
+            </div>
+          )}
+
+          {/* ── COURSES ── */}
+          {page==="courses"&&!selCourse&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+                <div style={{fontSize:13,color:C.text2}}>{courses.length} courses · Unlimited</div>
+                <div style={{display:"flex",gap:8}}>
+                  <Btn onClick={genCourse}>{aiLoad.nc?"Generating…":<>{Ic.ai} AI Generate</>}</Btn>
+                  <Btn primary onClick={()=>setModal("addCourse")}>{Ic.plus} Add course</Btn>
+                </div>
+              </div>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,overflow:"hidden"}}>
+                <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+                  <thead>
+                    <tr style={{background:"#f8f9fc",borderBottom:`1px solid ${C.border}`}}>
+                      {["Course name","Category","Enrolled","Completion","Status","Created",""].map(h=>(
+                        <th key={h} style={{padding:"9px 13px",textAlign:"left",fontWeight:700,color:C.text2,fontSize:11}}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtC.map((c,i)=>(
+                      <tr key={c.id} onClick={()=>setSelCourse(c)} style={{borderBottom:`1px solid ${C.border}`,background:i%2===0?"#fff":"#fafbfc",cursor:"pointer"}}>
+                        <td style={{padding:"9px 13px"}}>
+                          <div style={{display:"flex",alignItems:"center",gap:9}}>
+                            <div style={{width:30,height:30,background:"#e3f2fd",borderRadius:6,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>{Ic.courses}</div>
+                            <span style={{fontWeight:700}}>{c.title}</span>
+                          </div>
+                        </td>
+                        <td style={{padding:"9px 13px",color:C.text2}}>{c.category}</td>
+                        <td style={{padding:"9px 13px",textAlign:"center"}}>{c.enrolled}</td>
+                        <td style={{padding:"9px 13px",minWidth:100}}>
+                          <div style={{display:"flex",alignItems:"center",gap:7}}>
+                            <div style={{flex:1}}><Bar v={c.completion}/></div>
+                            <span style={{fontSize:11,color:C.text2,width:28}}>{c.completion}%</span>
+                          </div>
+                        </td>
+                        <td style={{padding:"9px 13px"}}><StatusBadge s={c.status}/></td>
+                        <td style={{padding:"9px 13px",color:C.text2}}>{c.created}</td>
+                        <td style={{padding:"9px 13px"}} onClick={e=>e.stopPropagation()}><button onClick={()=>notify("Course updated")} style={{fontSize:11,padding:"3px 9px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:5}}>Edit</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <AIChat ctx={`Courses: ${courses.map(c=>c.title).join(", ")}`}/>
+            </div>
+          )}
+
+          {/* Course Detail */}
+          {page==="courses"&&selCourse&&(
+            <div>
+              <button onClick={()=>{setSelCourse(null);setAiRes({});}} style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:C.accent,background:"none",border:"none",marginBottom:14,padding:0}}>← Back to courses</button>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:20}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:16}}>
+                  <div>
+                    <h2 style={{margin:"0 0 5px",fontSize:17}}>{selCourse.title}</h2>
+                    <div style={{fontSize:12,color:C.text2}}>{selCourse.instructor} · {selCourse.duration} · {selCourse.category}</div>
+                  </div>
+                  <StatusBadge s={selCourse.status}/>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:16}}>
+                  {[["Enrolled",selCourse.enrolled],["Completion",selCourse.completion+"%"],["Duration",selCourse.duration]].map(([k,v])=>(
+                    <div key={k} style={{background:"#f8f9fc",borderRadius:8,padding:"11px 13px"}}>
+                      <div style={{fontSize:11,color:C.text2,marginBottom:3}}>{k}</div>
+                      <div style={{fontSize:19,fontWeight:700}}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+                <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                  <Btn primary onClick={()=>notify("Course updated")}>Edit course</Btn>
+                  <Btn onClick={()=>doAI("test",`Create 3 MCQ for: "${selCourse.title}". Format: Q:... A)...B)...C)...D)... Answer:...`,"E-learning designer.")}>{aiLoad.test?"Generating…":<>{Ic.ai} AI Test</>}</Btn>
+                  <Btn onClick={()=>doAI("translate",`Translate title+2-sentence desc of "${selCourse.title}" to Arabic.`,"Professional translator.")}>{aiLoad.translate?"Translating…":<>{Ic.ai} AI Translate</>}</Btn>
+                  <Btn onClick={()=>notify("Learners notified")}>Notify learners</Btn>
+                </div>
+                {aiRes.test&&<div style={{marginTop:14,background:"#e8f5e9",borderRadius:8,padding:13}}><div style={{fontWeight:700,fontSize:12,color:C.green,marginBottom:5}}>AI Test Questions</div><pre style={{fontSize:12,color:C.green,whiteSpace:"pre-wrap",margin:0,fontFamily:"inherit"}}>{aiRes.test}</pre></div>}
+                {aiRes.translate&&<div style={{marginTop:10,background:"#e3f2fd",borderRadius:8,padding:13}}><div style={{fontWeight:700,fontSize:12,color:C.accent,marginBottom:4}}>Arabic Translation</div><div style={{fontSize:13,color:C.accent}}>{aiRes.translate}</div></div>}
+              </div>
+            </div>
+          )}
+
+          {/* ── BRANCHES ── */}
+          {page==="branches"&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+                <div style={{fontSize:13,color:C.text2}}>15 branches</div>
+                <Btn primary onClick={()=>notify("Branch created")}>{Ic.plus} Add branch</Btn>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}}>
+                {BRANCHES.map((b,i)=>(
+                  <div key={b} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"13px 15px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+                      <span style={{fontWeight:700,fontSize:13}}>{b}</span>
+                      <StatusBadge s={i<12?"Active":"Setup"}/>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7}}>
+                      {[["Learners",(i*7+5)%25+4],["Courses",(i*3+2)%10+2]].map(([k,v])=>(
+                        <div key={k} style={{background:"#f8f9fc",borderRadius:6,padding:"6px 8px"}}>
+                          <div style={{fontSize:15,fontWeight:700}}>{v}</div>
+                          <div style={{fontSize:10,color:C.text2}}>{k}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ── AUTOMATIONS ── */}
+          {page==="automations"&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+                <div style={{fontSize:13,color:C.text2}}>{autos.length} rules</div>
+                <div style={{display:"flex",gap:8}}>
+                  <Btn onClick={genAuto}>{aiLoad.na?"Generating…":<>{Ic.ai} AI Suggest</>}</Btn>
+                  <Btn primary onClick={()=>notify("Rule created")}>{Ic.plus} New rule</Btn>
+                </div>
+              </div>
+              {autos.map((a,i)=>(
+                <div key={i} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"13px 15px",marginBottom:9,display:"flex",alignItems:"center",gap:12}}>
+                  <div style={{flex:1}}>
+                    <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:5}}>
+                      <span style={{fontSize:10,color:C.accent,background:"#e3f2fd",padding:"2px 7px",borderRadius:99,fontWeight:700}}>When</span>
+                      <span style={{fontWeight:700,fontSize:13}}>{a.trigger}</span>
+                    </div>
+                    <div style={{display:"flex",alignItems:"center",gap:7}}>
+                      <span style={{fontSize:10,color:C.green,background:C.greenL,padding:"2px 7px",borderRadius:99,fontWeight:700}}>Then</span>
+                      <span style={{fontSize:12,color:C.text2}}>{a.action}</span>
+                    </div>
+                  </div>
+                  <StatusBadge s={a.status}/>
+                  <button onClick={()=>{setAutos(au=>au.map((r,j)=>j===i?{...r,status:r.status==="Active"?"Paused":"Active"}:r));notify("Rule updated");}} style={{fontSize:11,padding:"4px 11px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:5}}>{a.status==="Active"?"Pause":"Activate"}</button>
+                </div>
+              ))}
+              <AIChat ctx="Automations for NMA LMS"/>
+            </div>
+          )}
+
+          {/* ── REPORTS ── */}
+          {page==="reports"&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginBottom:14}}>
+                <Btn onClick={()=>doAI("report","Write an executive summary with 3 insights for NMA LMS. Courses: "+courses.map(c=>c.title).join(", "),"Senior L&D analyst.")}>{aiLoad.report?"Analyzing…":<>{Ic.ai} AI Summary</>}</Btn>
+                <Btn primary onClick={()=>notify("Report exported")}>Export</Btn>
+              </div>
+              {aiRes.report&&<div style={{background:"#e3f2fd",border:"1px solid #bbdefb",borderRadius:8,padding:14,marginBottom:14}}><div style={{fontWeight:700,fontSize:13,color:C.accent,marginBottom:5}}>AI Executive Summary</div><div style={{fontSize:13,color:C.accent,lineHeight:1.7}}>{aiRes.report}</div></div>}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:14}}>
+                {[["Active users",users.length,C.accent],["Courses",courses.length,"#4caf50"],["Completion","0%","#ff9800"],["Training","0h","#9c27b0"]].map(([l,v,c])=>(
+                  <div key={l} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"13px 15px"}}>
+                    <div style={{fontSize:11,color:C.text2,marginBottom:3}}>{l}</div>
+                    <div style={{fontSize:22,fontWeight:700,color:c}}>{v}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:16}}>
+                <div style={{fontWeight:700,marginBottom:12}}>Course completion</div>
+                {courses.map(c=>(
+                  <div key={c.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+                    <div style={{flex:1,fontSize:12,fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.title}</div>
+                    <div style={{width:120}}><Bar v={c.completion}/></div>
+                    <span style={{fontSize:12,fontWeight:700,width:28,textAlign:"right"}}>{c.completion}%</span>
+                  </div>
+                ))}
+              </div>
+              <AIChat ctx={`Reports: ${courses.length} courses, ${users.length} users`}/>
+            </div>
+          )}
+
+          {/* ── PATHS ── */}
+          {page==="paths"&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+                <div style={{fontSize:13,color:C.text2}}>Unlimited learning paths</div>
+                <Btn primary onClick={()=>notify("Path created")}>{Ic.plus} Add path</Btn>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:12}}>
+                {[{n:"Leadership Track",c:4,e:38,p:72,color:"#534AB7"},{n:"Tech Foundations",c:5,e:55,p:48,color:C.accent},{n:"Core Skills",c:3,e:62,p:81,color:"#1D9E75"},{n:"Sales Track",c:3,e:29,p:60,color:"#BA7517"}].map(p=>(
+                  <div key={p.n} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"14px 16px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:9}}>
+                      <span style={{fontWeight:700,fontSize:14}}>{p.n}</span>
+                      <span style={{fontWeight:700,fontSize:16,color:p.color}}>{p.p}%</span>
+                    </div>
+                    <Bar v={p.p} color={p.color} h={6}/>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginTop:10}}>
+                      {[["Courses",p.c],["Enrolled",p.e]].map(([k,v])=>(
+                        <div key={k} style={{background:"#f8f9fc",borderRadius:6,padding:"7px 9px",textAlign:"center"}}>
+                          <div style={{fontSize:16,fontWeight:700,color:p.color}}>{v}</div>
+                          <div style={{fontSize:10,color:C.text2}}>{k}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <AIChat ctx="Learning paths for NMA"/>
+            </div>
+          )}
+
+          {/* ── SKILLS ── */}
+          {page==="skills"&&(
+            <div>
+              <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+                <div style={{fontSize:13,color:C.text2}}>Skills & competencies</div>
+                <Btn primary onClick={()=>notify("Skill created")}>{Ic.plus} Add skill</Btn>
+              </div>
+              {[{n:"Adaptability",u:1,l:"Beginner"},{n:"Leadership",u:0,l:"Advanced"},{n:"Communication",u:0,l:"Intermediate"}].map(s=>(
+                <div key={s.n} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"13px 15px",marginBottom:9,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                  <div><div style={{fontWeight:700,marginBottom:3}}>{s.n}</div><div style={{fontSize:11,color:C.text2}}>{s.l}</div></div>
+                  <div style={{display:"flex",alignItems:"center",gap:10}}>
+                    <span style={{fontSize:12,color:C.text2}}>{s.u} user{s.u!==1?"s":""}</span>
+                    <button onClick={()=>notify(`${s.n} updated`)} style={{fontSize:11,padding:"3px 9px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:5}}>Edit</button>
+                  </div>
+                </div>
+              ))}
+              <AIChat ctx="Skills mapping for NMA"/>
+            </div>
+          )}
+
+          {/* ── SETTINGS ── */}
+          {page==="settings"&&(
+            <div style={{maxWidth:560}}>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"14px 16px",marginBottom:10}}>
+                <div style={{fontWeight:700,fontSize:13,marginBottom:12}}>Platform settings</div>
+                {[["Portal name","NMA"],["Custom domain","lmsnma.talentlms.com"],["Admin email","admin@nma.sa"],["Language","English"],["Timezone","Asia/Riyadh"]].map(([l,v])=>(
+                  <div key={l} style={{marginBottom:9}}>
+                    <label style={{fontSize:11,color:C.text2,display:"block",marginBottom:4}}>{l}</label>
+                    <input defaultValue={v} style={{width:"100%",fontSize:13,padding:"7px 10px",border:`1px solid ${C.border}`,borderRadius:6,outline:"none",boxSizing:"border-box"}}/>
+                  </div>
+                ))}
+              </div>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"14px 16px",marginBottom:10}}>
+                <div style={{fontWeight:700,fontSize:13,marginBottom:10}}>Branding</div>
+                {["Remove TalentLMS branding","Custom homepage enabled","Custom email templates"].map(o=>(
+                  <label key={o} style={{display:"flex",alignItems:"center",gap:8,fontSize:13,cursor:"pointer",marginBottom:7}}>
+                    <input type="checkbox" defaultChecked style={{accentColor:C.accent}}/>{o}
+                  </label>
+                ))}
+              </div>
+              <div style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"14px 16px",marginBottom:14}}>
+                <div style={{fontWeight:700,fontSize:13,marginBottom:10}}>AI Features</div>
+                {aiFeats.map((f,i)=>(
+                  <div key={f.name} style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                    <span style={{fontSize:13}}>{f.name}</span>
+                    <button onClick={()=>{setAiFeats(fs=>fs.map((x,j)=>j===i?{...x,on:!x.on}:x));notify(`${f.name} ${!f.on?"enabled":"disabled"}`);}}
+                      style={{width:36,height:19,borderRadius:99,background:f.on?C.accent:"#ccc",border:"none",position:"relative",cursor:"pointer"}}>
+                      <div style={{width:13,height:13,borderRadius:"50%",background:"#fff",position:"absolute",top:3,left:f.on?20:3,transition:"left .2s"}}/>
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button onClick={()=>notify("Settings saved!")} style={{padding:"8px 22px",background:C.accent,color:"#fff",border:"none",borderRadius:6,fontSize:13,fontWeight:700}}>Save changes</button>
+              <AIChat ctx="Settings for NMA TalentLMS"/>
+            </div>
+          )}
+
+          {/* ── SUBSCRIPTION ── */}
+          {page==="subscription"&&(
+            <div>
+              <div style={{background:`linear-gradient(135deg,${C.accent},#1565c0)`,borderRadius:10,padding:"18px 22px",marginBottom:16,color:"#fff"}}>
+                <div style={{fontWeight:700,fontSize:17,marginBottom:5}}>Enterprise Plan · NMA</div>
+                <div style={{fontSize:13,opacity:.85,marginBottom:12}}>All features · 15 branches · Unlimited courses & paths</div>
+                <div style={{display:"flex",flexWrap:"wrap",gap:7}}>
+                  {["Unlimited courses","15 branches","Custom homepage","SSO","Custom domain+SSL","API","Custom reports","LTI 1.3","Analytics","Unlimited Paths","Automations","No branding","HubSpot"].map(f=>(
+                    <span key={f} style={{fontSize:11,padding:"2px 9px",borderRadius:99,background:"rgba(255,255,255,.2)"}}>{f}</span>
+                  ))}
+                </div>
+              </div>
+              <div style={{fontWeight:700,fontSize:14,marginBottom:12}}>Integrations</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:16}}>
+                {INTEGRATIONS.map(it=>(
+                  <div key={it.name} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"13px 15px"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
+                      <span style={{fontWeight:700,fontSize:13}}>{it.name}</span>
+                      <StatusBadge s={it.status}/>
+                    </div>
+                    <div style={{fontSize:11,color:C.text2,marginBottom:7}}>{it.desc}</div>
+                    <button onClick={()=>notify(`${it.name} configured`)} style={{fontSize:11,padding:"3px 9px",background:"#fff",border:`1px solid ${C.border}`,borderRadius:5}}>Configure</button>
+                  </div>
+                ))}
+              </div>
+              <div style={{fontWeight:700,fontSize:14,marginBottom:12}}>Support plan</div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:9}}>
+                {[["Onboarding Advanced","Dedicated specialist","✦"],["Unlimited Email","No limits · SLA 24h","✉"],["Priority Email","SLA 4h response","⚡"],["Live Chat","9am–6pm GST","💬"],["Phone Support","+966-800-NMA-HELP","📞"],["Account Manager","Sarah Thompson","👤"]].map(([t,d,ic])=>(
+                  <div key={t} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:8,padding:"12px 13px",display:"flex",gap:9}}>
+                    <div style={{width:30,height:30,borderRadius:7,background:"#e8f5e9",display:"flex",alignItems:"center",justifyContent:"center",fontSize:15,flexShrink:0}}>{ic}</div>
+                    <div><div style={{fontWeight:700,fontSize:12}}>{t}</div><div style={{fontSize:11,color:C.text2}}>{d}</div></div>
+                  </div>
+                ))}
+              </div>
+              <AIChat ctx="Subscription, integrations, support for NMA"/>
+            </div>
+          )}
+
+          {/* Fallback */}
+          {["groups","notifs"].includes(page)&&(
+            <div style={{textAlign:"center",padding:"60px 20px",color:C.text2}}>
+              <div style={{fontSize:36,marginBottom:12,opacity:.3}}>⊞</div>
+              <div style={{fontWeight:700,fontSize:15,marginBottom:5}}>No {page} yet</div>
+              <div style={{fontSize:13}}>This section is ready to use.</div>
+              <AIChat ctx={`${page} section`}/>
+            </div>
+          )}
+
+        </div>
+
+        {/* Footer */}
+        <div style={{borderTop:`1px solid ${C.border}`,padding:"7px 18px",fontSize:11,color:C.text2,textAlign:"center",background:C.card,flexShrink:0}}>
+          Powered by <strong>TalentLMS</strong>
+        </div>
+      </div>
+
+      {/* MODALS */}
+      {modal==="addCourse"&&<Modal title="Add course" onClose={()=>setModal(null)}><AddCourseForm onSave={(f)=>{setCourses(c=>[...c,{id:c.length+1,...f,enrolled:0,completion:0,status:"Not Started",created:"Just now"}]);setTimeline(t=>[{text:`You created course <b>${f.title}</b>`,time:"Just now"},...t]);setModal(null);notify("✓ Course created!");}} onCancel={()=>setModal(null)}/></Modal>}
+      {modal==="addUser"&&<Modal title="Add user" onClose={()=>setModal(null)}><AddUserForm onSave={(f)=>{setUsers(u=>[...u,{id:u.length+1,...f,lastLogin:"Never"}]);setTimeline(t=>[{text:`You added user <b>${f.name}</b>`,time:"Just now"},...t]);setModal(null);notify("✓ User added!");}} onCancel={()=>setModal(null)}/></Modal>}
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
